@@ -14,7 +14,7 @@ contexto (`school_id`); sin organización, la consulta no devuelve nada.
     "change-requests": { "type": "vcs", "url": "https://github.com/schoolaid/change-requests" }
 },
 "require": {
-    "schoolaid/change-requests": "^0.1.0"
+    "schoolaid/change-requests": "^0.2.0"
 }
 ```
 
@@ -25,12 +25,58 @@ el paquete usa `bindIf`, así que la tuya gana solo si ya está registrada.
 | Contrato | Para qué | Default del paquete |
 |---|---|---|
 | `Contracts\ContextResolverInterface` | Quién actúa, desde qué app y qué organización | `Support\DefaultContextResolver` (sin organización: no ve nada) |
-| `Contracts\AuthorizerInterface` | Ver, crear, responder, cambiar estado | `Support\AllowAuthenticatedAuthorizer` |
+| `Contracts\AuthorizerInterface` | Ver, crear, responder, cambiar estado, editar la clasificación (`canUpdate`) y abrir el modo SAID (`canManageAllOrganizations`) | `Support\AllowAuthenticatedAuthorizer`: todo permitido a un usuario autenticado, salvo `canManageAllOrganizations`, que es `false` |
+| `Contracts\OrganizationDirectoryInterface` | Las organizaciones de la app (`search`, `find`), que el modo SAID elige al crear y filtrar | `Support\NullOrganizationDirectory` (vacío: en modo SAID solo se crean tickets globales) |
+| `Contracts\ModuleCatalogInterface` | Valores válidos de `affectedModule` con su etiqueta | `Support\ModuleCatalog` (subdirectorios de `modules_path`; si no existe, el campo es libre) |
+
+`canManageAllOrganizations` es `false` por defecto: **el modo SAID está cerrado hasta que la app
+bindee su propio authorizer** que lo abra.
+
+## Modos
+
+- **Propio** (`/web-api/change-requests`): cada organización ve y crea solo lo suyo; la organización
+  sale del contexto. Sin organización, crear devuelve 422 y listar no devuelve nada.
+  `organizationId` en el body se rechaza (422) al crear y se ignora como filtro del índice.
+- **SAID** (`said_route.enabled`, apagado por defecto): las mismas seis rutas bajo otro prefijo, con
+  los tickets de todas las organizaciones de la app. Pasan por `EnsureSaidMode`, que exige
+  `canManageAllOrganizations`. Aquí `organizationId` (resuelto contra el directorio; sin él, ticket
+  global) sirve para crear y para filtrar. Solo en este modo existe `PATCH {uuid}`
+  (`change-requests.said.update`), que cambia únicamente `category` y `priority` sin tocar el hilo,
+  el estado ni el turno (`canUpdate`).
 
 ## Configuración
 
 `php artisan vendor:publish --tag=change-requests-config` copia `config/change-requests.php`
-(prefijo y middleware de las rutas, `source_app`, `per_page`, `modules_path`).
+(prefijo y middleware de las rutas, `said_route`, `source_app`, `images`, `timezone`, `per_page`,
+`modules_path`).
+
+`mergeConfigFrom` mezcla solo el primer nivel: si la app publica o sobrescribe `said_route` o
+`images`, debe poner el arreglo **completo** (todas sus llaves), o pierde los defaults de las demás.
+
+### Rutas SAID
+
+`said_route` (`CR_SAID_ROUTES`, default `false`; `CR_SAID_ROUTE_PREFIX`, default
+`web-api/said/change-requests`; `middleware`, default `['web', 'auth']`).
+
+### Imágenes
+
+`images`: `disk` (`CR_IMAGES_DISK`, default `s3`), `path` (`CR_IMAGES_PATH`, default
+`uploads/change-requests`), `max` (5) y `url_minutes` (30). Se adjuntan al crear. La BD guarda los
+paths; la API devuelve URLs temporales que duran `url_minutes`. Con `disk = null` las imágenes
+nuevas se prohíben (422) y la API devuelve `images: []`.
+
+### Zona horaria
+
+`timezone` (`CR_TIMEZONE`, default `America/Guatemala`): `created_at`, `updated_at`, `closed_at` y
+`messages[].at` se escriben y se leen en esa zona, sea cual sea el `app.timezone` de la app. Elige
+una zona sin horario de verano. Una app que consulte esta tabla con el query builder y un Carbon
+debe convertirlo antes a esa zona.
+
+### Origen
+
+`originType` / `originId` dicen de dónde vino el ticket (manual por defecto). Solo los fija el
+código que llama al servicio; nunca por HTTP. Se escriben una vez corrida la migración del origen
+(el código tolera que la columna aún no exista).
 
 Conexión: el paquete declara la conexión `CR_CONNECTION` (default `change_requests`) desde
 `CR_DB_DRIVER`, `CR_DB_HOST`, `CR_DB_PORT`, `CR_DB_DATABASE`, `CR_DB_USERNAME` y
@@ -39,8 +85,8 @@ Conexión: el paquete declara la conexión `CR_CONNECTION` (default `change_requ
 
 ## Migraciones
 
-La tabla es compartida: las migraciones son aditivas y con guardas, y se corren a mano después del
-deploy, sobre la conexión del paquete:
+La tabla es compartida: las migraciones son aditivas y con guardas (la 0.2.0 trae dos nuevas:
+imágenes y origen), y se corren a mano después del deploy, sobre la conexión del paquete:
 
 ```bash
 php artisan migrate --database=change_requests --path=vendor/schoolaid/change-requests/database/migrations/change_requests
