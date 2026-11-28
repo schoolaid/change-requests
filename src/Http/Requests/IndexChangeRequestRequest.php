@@ -27,15 +27,18 @@ class IndexChangeRequestRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:255'],
             'sort' => ['nullable', Rule::in(['created_at', '-created_at', 'updated_at', '-updated_at'])],
             'perPage' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'organizationId' => ['nullable', 'string', 'max:64'],
         ];
     }
 
     /**
-     * @return array{status?: string, priority?: string, lastActor?: string, search?: string, sort?: string}
+     * `organizationId` viaja siempre; el repositorio solo lo aplica en modo SAID.
+     *
+     * @return array{status?: string, priority?: string, lastActor?: string, search?: string, sort?: string, organizationId?: string}
      */
     public function filters(): array
     {
-        return array_filter($this->only(['status', 'priority', 'lastActor', 'search', 'sort']));
+        return array_filter($this->only(['status', 'priority', 'lastActor', 'search', 'sort', 'organizationId']));
     }
 
     public function perPage(): int

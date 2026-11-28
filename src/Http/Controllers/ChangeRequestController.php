@@ -14,6 +14,7 @@ use Said\ChangeRequests\Http\Requests\StoreChangeRequestRequest;
 use Said\ChangeRequests\Http\Resources\ChangeRequestListResource;
 use Said\ChangeRequests\Http\Resources\ChangeRequestResource;
 use Said\ChangeRequests\Repositories\ChangeRequestRepositoryInterface;
+use Said\ChangeRequests\Support\AccessMode;
 
 class ChangeRequestController extends Controller
 {
@@ -31,7 +32,7 @@ class ChangeRequestController extends Controller
         abort_unless($this->authorizer->canViewAny($request->user()), 403);
 
         return ChangeRequestListResource::collection(
-            $this->repository->paginate($request->filters(), $request->perPage()),
+            $this->repository->paginate($request->filters(), $request->perPage(), AccessMode::fromRequest($request)),
         );
     }
 
@@ -39,14 +40,14 @@ class ChangeRequestController extends Controller
     {
         abort_unless($this->authorizer->canCreate($request->user()), 403);
 
-        $model = $this->service->create($request->validated());
+        $model = $this->service->create($request->validated(), AccessMode::fromRequest($request));
 
         return (new ChangeRequestResource($model))->response()->setStatusCode(201);
     }
 
     public function show(Request $request, string $uuid): ChangeRequestResource
     {
-        $model = $this->findChangeRequestOrFail($uuid);
+        $model = $this->findChangeRequestOrFail($uuid, AccessMode::fromRequest($request));
 
         abort_unless($this->authorizer->canView($request->user(), $model), 403);
 

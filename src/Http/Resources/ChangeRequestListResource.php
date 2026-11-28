@@ -23,6 +23,7 @@ class ChangeRequestListResource extends JsonResource
             'status' => $this->status?->value ?? $this->getAttributes()['status'],
             'lastActor' => $this->last_actor?->value ?? $this->getAttributes()['last_actor'],
             'messageCount' => count($this->messages ?? []),
+            'organizationId' => $this->school_id,
             'organizationName' => $this->school_name,
             'createdByName' => $this->created_by_name,
             'closedAt' => $this->closed_at?->toISOString(),

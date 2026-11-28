@@ -2,10 +2,20 @@
 
 namespace Said\ChangeRequests\Support;
 
-class ModuleCatalog
+use Said\ChangeRequests\Contracts\ModuleCatalogInterface;
+
+class ModuleCatalog implements ModuleCatalogInterface
 {
     /** @var array<int, string>|null */
     private ?array $cached = null;
+
+    /**
+     * Los slugs con su propio slug como etiqueta.
+     */
+    public function modules(): array
+    {
+        return array_map(fn (string $slug): array => ['value' => $slug, 'label' => $slug], $this->slugs());
+    }
 
     /**
      * Slugs válidos de `affectedModule`: los subdirectorios del path configurado,

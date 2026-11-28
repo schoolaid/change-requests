@@ -35,4 +35,17 @@ class AllowAuthenticatedAuthorizer implements AuthorizerInterface
     {
         return $user !== null;
     }
+
+    public function canUpdate(mixed $user, ChangeRequest $model): bool
+    {
+        return $user !== null;
+    }
+
+    /**
+     * Falla cerrado: el modo SAID lo abre la app con su propio authorizer.
+     */
+    public function canManageAllOrganizations(mixed $user): bool
+    {
+        return false;
+    }
 }

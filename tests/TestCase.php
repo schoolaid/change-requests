@@ -14,4 +14,12 @@ abstract class TestCase extends Orchestra
     {
         return [ChangeRequestsServiceProvider::class];
     }
+
+    /**
+     * Las rutas van con el grupo `web`, que cifra la cookie de sesión: sin llave no arranca.
+     */
+    protected function defineEnvironment($app): void
+    {
+        $app['config']->set('app.key', 'base64:' . base64_encode(str_repeat('k', 32)));
+    }
 }

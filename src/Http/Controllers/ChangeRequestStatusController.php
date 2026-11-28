@@ -11,6 +11,7 @@ use Said\ChangeRequests\Http\Controllers\Concerns\FindsChangeRequestByUuid;
 use Said\ChangeRequests\Http\Requests\ChangeStatusRequest;
 use Said\ChangeRequests\Http\Resources\ChangeRequestResource;
 use Said\ChangeRequests\Repositories\ChangeRequestRepositoryInterface;
+use Said\ChangeRequests\Support\AccessMode;
 
 class ChangeRequestStatusController extends Controller
 {
@@ -25,12 +26,13 @@ class ChangeRequestStatusController extends Controller
 
     public function update(ChangeStatusRequest $request, string $uuid): ChangeRequestResource|JsonResponse
     {
-        $model = $this->findChangeRequestOrFail($uuid);
+        $mode = AccessMode::fromRequest($request);
+        $model = $this->findChangeRequestOrFail($uuid, $mode);
         abort_unless($this->authorizer->canChangeStatus($request->user(), $model), 403);
 
         try {
             return new ChangeRequestResource(
-                $this->service->changeStatus($uuid, $request->targetStatus()),
+                $this->service->changeStatus($uuid, $request->targetStatus(), $mode),
             );
         } catch (InvalidStatusTransitionException $exception) {
             return response()->json([

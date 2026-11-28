@@ -9,6 +9,7 @@ use Said\ChangeRequests\Http\Controllers\Concerns\FindsChangeRequestByUuid;
 use Said\ChangeRequests\Http\Requests\ReplyChangeRequestRequest;
 use Said\ChangeRequests\Http\Resources\ChangeRequestResource;
 use Said\ChangeRequests\Repositories\ChangeRequestRepositoryInterface;
+use Said\ChangeRequests\Support\AccessMode;
 
 class ChangeRequestMessageController extends Controller
 {
@@ -23,11 +24,12 @@ class ChangeRequestMessageController extends Controller
 
     public function store(ReplyChangeRequestRequest $request, string $uuid): ChangeRequestResource
     {
-        $model = $this->findChangeRequestOrFail($uuid);
+        $mode = AccessMode::fromRequest($request);
+        $model = $this->findChangeRequestOrFail($uuid, $mode);
         abort_unless($this->authorizer->canReply($request->user(), $model), 403);
 
         return new ChangeRequestResource(
-            $this->service->reply($uuid, $request->string('body')->toString(), $request->messageType()),
+            $this->service->reply($uuid, $request->string('body')->toString(), $request->messageType(), $mode),
         );
     }
 }

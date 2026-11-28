@@ -2,11 +2,14 @@
 
 namespace Said\ChangeRequests\Http\Requests;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Said\ChangeRequests\Contracts\ModuleCatalogInterface;
+use Said\ChangeRequests\Contracts\OrganizationDirectoryInterface;
 use Said\ChangeRequests\Enums\ChangeRequestCategory;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
-use Said\ChangeRequests\Support\ModuleCatalog;
+use Said\ChangeRequests\Support\AccessMode;
 
 class StoreChangeRequestRequest extends FormRequest
 {
@@ -16,11 +19,14 @@ class StoreChangeRequestRequest extends FormRequest
     }
 
     /**
+     * `organizationId` solo se elige en modo SAID, y tiene que existir en el directorio; en modo
+     * propio la organización es la del contexto y mandarla es un error.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
-        $modules = app(ModuleCatalog::class)->slugs();
+        $modules = array_column(app(ModuleCatalogInterface::class)->modules(), 'value');
 
         return [
             'title' => ['required', 'string', 'max:255'],
@@ -35,6 +41,18 @@ class StoreChangeRequestRequest extends FormRequest
                 ? ['nullable', 'string', 'max:100']
                 : ['nullable', Rule::in($modules)],
             'constraints' => ['nullable', 'string'],
+            'organizationId' => AccessMode::fromRequest($this) === AccessMode::Said
+                ? ['nullable', 'string', 'max:64', $this->knownOrganization()]
+                : ['prohibited'],
         ];
+    }
+
+    private function knownOrganization(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (app(OrganizationDirectoryInterface::class)->find((string) $value) === null) {
+                $fail('validation.exists')->translate();
+            }
+        };
     }
 }

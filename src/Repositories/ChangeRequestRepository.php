@@ -6,6 +6,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Said\ChangeRequests\Contracts\ContextResolverInterface;
 use Said\ChangeRequests\Models\ChangeRequest;
+use Said\ChangeRequests\Support\AccessMode;
 
 class ChangeRequestRepository implements ChangeRequestRepositoryInterface
 {
@@ -13,9 +14,13 @@ class ChangeRequestRepository implements ChangeRequestRepositoryInterface
     {
     }
 
-    public function paginate(array $filters, int $perPage): LengthAwarePaginator
+    public function paginate(array $filters, int $perPage, AccessMode $mode = AccessMode::Own): LengthAwarePaginator
     {
-        $query = $this->baseQuery();
+        $query = $this->baseQuery($mode);
+
+        if ($mode === AccessMode::Said && ! empty($filters['organizationId'])) {
+            $query->where('school_id', $filters['organizationId']);
+        }
 
         if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
@@ -45,14 +50,14 @@ class ChangeRequestRepository implements ChangeRequestRepositoryInterface
         return $query->orderBy($column, $direction)->paginate($perPage);
     }
 
-    public function findByUuid(string $uuid): ?ChangeRequest
+    public function findByUuid(string $uuid, AccessMode $mode = AccessMode::Own): ?ChangeRequest
     {
-        return $this->baseQuery()->where('uuid', $uuid)->first();
+        return $this->baseQuery($mode)->where('uuid', $uuid)->first();
     }
 
-    public function lockByUuid(string $uuid): ?ChangeRequest
+    public function lockByUuid(string $uuid, AccessMode $mode = AccessMode::Own): ?ChangeRequest
     {
-        return $this->baseQuery()->where('uuid', $uuid)->lockForUpdate()->first();
+        return $this->baseQuery($mode)->where('uuid', $uuid)->lockForUpdate()->first();
     }
 
     /**
@@ -72,15 +77,21 @@ class ChangeRequestRepository implements ChangeRequestRepositoryInterface
      * (`source_app`) y, dentro de esta app, con todas las organizaciones
      * (`school_id` = la organización del contexto, el tenant activo).
      *
-     * Sin organización en el contexto la consulta no devuelve nada: falla
-     * cerrado en vez de abrir los tickets de todas las organizaciones.
+     * En `Own`, sin organización en el contexto la consulta no devuelve nada:
+     * falla cerrado en vez de abrir los tickets de todas las organizaciones.
+     * En `Said` (lo abre `EnsureSaidMode`) no filtra por organización, pero
+     * `source_app` se aplica igual: ningún modo cruza de app.
      * `create()` no la usa; estampa el scope directamente antes de insertar.
      */
-    private function baseQuery(): Builder
+    private function baseQuery(AccessMode $mode): Builder
     {
         $context = $this->context->resolve();
 
         $query = ChangeRequest::query()->where('source_app', $context->sourceApp);
+
+        if ($mode === AccessMode::Said) {
+            return $query;
+        }
 
         if ($context->organizationId === null || $context->organizationId === '') {
             return $query->whereRaw('1 = 0');

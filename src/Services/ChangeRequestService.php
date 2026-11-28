@@ -7,14 +7,18 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Said\ChangeRequests\Contracts\ChangeRequestServiceInterface;
 use Said\ChangeRequests\Contracts\ContextResolverInterface;
+use Said\ChangeRequests\Contracts\OrganizationDirectoryInterface;
+use Said\ChangeRequests\DataTransferObjects\ChangeRequestContext;
 use Said\ChangeRequests\DataTransferObjects\Message;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
 use Said\ChangeRequests\Enums\ChangeRequestStatus;
 use Said\ChangeRequests\Enums\MessageRole;
 use Said\ChangeRequests\Enums\MessageType;
 use Said\ChangeRequests\Exceptions\InvalidStatusTransitionException;
+use Said\ChangeRequests\Exceptions\MissingOrganizationException;
 use Said\ChangeRequests\Models\ChangeRequest;
 use Said\ChangeRequests\Repositories\ChangeRequestRepositoryInterface;
+use Said\ChangeRequests\Support\AccessMode;
 
 class ChangeRequestService implements ChangeRequestServiceInterface
 {
@@ -33,10 +37,11 @@ class ChangeRequestService implements ChangeRequestServiceInterface
     public function __construct(
         private readonly ChangeRequestRepositoryInterface $repository,
         private readonly ContextResolverInterface $context,
+        private readonly OrganizationDirectoryInterface $organizations,
     ) {
     }
 
-    public function create(array $data): ChangeRequest
+    public function create(array $data, AccessMode $mode = AccessMode::Own): ChangeRequest
     {
         $context = $this->context->resolve();
 
@@ -45,6 +50,8 @@ class ChangeRequestService implements ChangeRequestServiceInterface
                 'change-requests: source_app está vacío. Un ticket sin discriminador de app no es recuperable en la BD compartida.'
             );
         }
+
+        [$organizationId, $organizationName] = $this->resolveOrganization($context, $data, $mode);
 
         return $this->repository->create([
             'title' => $data['title'],
@@ -58,19 +65,19 @@ class ChangeRequestService implements ChangeRequestServiceInterface
             'created_by_id' => $context->actorId,
             'created_by_name' => $context->actorName,
             'created_by_email' => $context->actorEmail,
-            'school_id' => $context->organizationId,
-            'school_name' => $context->organizationName,
+            'school_id' => $organizationId,
+            'school_name' => $organizationName,
             'last_actor' => MessageRole::Admin->value,
             'messages' => [],
         ]);
     }
 
-    public function reply(string $uuid, string $body, MessageType $type): ChangeRequest
+    public function reply(string $uuid, string $body, MessageType $type, AccessMode $mode = AccessMode::Own): ChangeRequest
     {
         $context = $this->context->resolve();
 
-        return $this->transaction(function () use ($uuid, $body, $type, $context): ChangeRequest {
-            $model = $this->lockOrFail($uuid);
+        return $this->transaction(function () use ($uuid, $body, $type, $context, $mode): ChangeRequest {
+            $model = $this->lockOrFail($uuid, $mode);
 
             $this->appendMessage(
                 $model,
@@ -83,12 +90,12 @@ class ChangeRequestService implements ChangeRequestServiceInterface
         });
     }
 
-    public function changeStatus(string $uuid, ChangeRequestStatus $target): ChangeRequest
+    public function changeStatus(string $uuid, ChangeRequestStatus $target, AccessMode $mode = AccessMode::Own): ChangeRequest
     {
         $context = $this->context->resolve();
 
-        return $this->transaction(function () use ($uuid, $target, $context): ChangeRequest {
-            $model = $this->lockOrFail($uuid);
+        return $this->transaction(function () use ($uuid, $target, $context, $mode): ChangeRequest {
+            $model = $this->lockOrFail($uuid, $mode);
             $current = $model->status;
 
             if ($current === null || ! $current->canTransitionTo($target)) {
@@ -127,9 +134,42 @@ class ChangeRequestService implements ChangeRequestServiceInterface
         return DB::connection(config('change-requests.connection'))->transaction($callback);
     }
 
-    private function lockOrFail(string $uuid): ChangeRequest
+    /**
+     * En `Own`, la organización del contexto; sin ella no hay alta (falla cerrado, como las
+     * lecturas). En `Said`, la que eligió quien crea, con id y nombre del directorio; sin
+     * `organizationId`, el ticket es global (`null`/`null`).
+     *
+     * @param array<string, mixed> $data
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function resolveOrganization(ChangeRequestContext $context, array $data, AccessMode $mode): array
     {
-        $model = $this->repository->lockByUuid($uuid);
+        if ($mode === AccessMode::Own) {
+            if ($context->organizationId === null || $context->organizationId === '') {
+                throw new MissingOrganizationException();
+            }
+
+            return [$context->organizationId, $context->organizationName];
+        }
+
+        $organizationId = $data['organizationId'] ?? null;
+
+        if (! is_string($organizationId) || $organizationId === '') {
+            return [null, null];
+        }
+
+        $organization = $this->organizations->find($organizationId);
+
+        if ($organization === null) {
+            throw new MissingOrganizationException();
+        }
+
+        return [$organization->id, $organization->name];
+    }
+
+    private function lockOrFail(string $uuid, AccessMode $mode): ChangeRequest
+    {
+        $model = $this->repository->lockByUuid($uuid, $mode);
 
         if ($model === null) {
             throw (new ModelNotFoundException())->setModel(ChangeRequest::class, [$uuid]);

@@ -15,4 +15,11 @@ interface AuthorizerInterface
     public function canReply(mixed $user, ChangeRequest $model): bool;
 
     public function canChangeStatus(mixed $user, ChangeRequest $model): bool;
+
+    public function canUpdate(mixed $user, ChangeRequest $model): bool;
+
+    /**
+     * Abre el modo SAID: ver y gestionar los tickets de todas las organizaciones de la app.
+     */
+    public function canManageAllOrganizations(mixed $user): bool;
 }

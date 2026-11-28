@@ -5,11 +5,14 @@ use Said\ChangeRequests\Http\Controllers\ChangeRequestCatalogController;
 use Said\ChangeRequests\Http\Controllers\ChangeRequestController;
 use Said\ChangeRequests\Http\Controllers\ChangeRequestMessageController;
 use Said\ChangeRequests\Http\Controllers\ChangeRequestStatusController;
+use Said\ChangeRequests\Http\Middleware\EnsureSaidMode;
 
-Route::prefix(config('change-requests.route.prefix'))
-    ->middleware(config('change-requests.route.middleware'))
-    ->name('change-requests.')
-    ->group(function (): void {
+/**
+ * Las seis rutas, iguales en los dos modos: el modo lo decide el grupo (el de SAID pasa por
+ * `EnsureSaidMode`, que lo marca en el request), no el controller.
+ */
+$register = function (string $namePrefix): void {
+    Route::name($namePrefix)->group(function (): void {
         // Antes de {uuid}: si no, 'catalogs' se interpreta como un uuid.
         Route::get('catalogs', [ChangeRequestCatalogController::class, 'index'])->name('catalogs');
 
@@ -29,3 +32,14 @@ Route::prefix(config('change-requests.route.prefix'))
             ->where('uuid', '[0-9a-fA-F-]{36}')
             ->name('status.update');
     });
+};
+
+Route::prefix(config('change-requests.route.prefix'))
+    ->middleware(config('change-requests.route.middleware'))
+    ->group(fn () => $register('change-requests.'));
+
+if (config('change-requests.said_route.enabled')) {
+    Route::prefix(config('change-requests.said_route.prefix'))
+        ->middleware([...(array) config('change-requests.said_route.middleware'), EnsureSaidMode::class])
+        ->group(fn () => $register('change-requests.said.'));
+}

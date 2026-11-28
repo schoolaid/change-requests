@@ -33,6 +33,16 @@ return [
         'middleware' => ['web', 'auth'],
     ],
 
+    /**
+     * Rutas del modo SAID: las mismas seis bajo otro prefijo, con los tickets de todas las
+     * organizaciones de esta app. Apagadas por defecto; además pasan por `EnsureSaidMode`.
+     */
+    'said_route' => [
+        'enabled' => env('CR_SAID_ROUTES', false),
+        'prefix' => env('CR_SAID_ROUTE_PREFIX', 'web-api/said/change-requests'),
+        'middleware' => ['web', 'auth'],
+    ],
+
     'per_page' => 25,
 
     /**
