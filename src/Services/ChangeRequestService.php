@@ -19,6 +19,7 @@ use Said\ChangeRequests\Enums\MessageRole;
 use Said\ChangeRequests\Enums\MessageType;
 use Said\ChangeRequests\Exceptions\InvalidStatusTransitionException;
 use Said\ChangeRequests\Exceptions\MissingOrganizationException;
+use Said\ChangeRequests\Exceptions\UnknownOrganizationException;
 use Said\ChangeRequests\Models\ChangeRequest;
 use Said\ChangeRequests\Repositories\ChangeRequestRepositoryInterface;
 use Said\ChangeRequests\Support\AccessMode;
@@ -213,14 +214,18 @@ class ChangeRequestService implements ChangeRequestServiceInterface
 
         $organizationId = $data['organizationId'] ?? null;
 
-        if (! is_string($organizationId) || $organizationId === '') {
+        if ($organizationId === null || $organizationId === '') {
             return [null, null];
         }
 
-        $organization = $this->organizations->find($organizationId);
+        if (! is_string($organizationId) && ! is_int($organizationId)) {
+            throw new UnknownOrganizationException();
+        }
+
+        $organization = $this->organizations->find((string) $organizationId);
 
         if ($organization === null) {
-            throw new MissingOrganizationException();
+            throw new UnknownOrganizationException();
         }
 
         return [$organization->id, $organization->name];

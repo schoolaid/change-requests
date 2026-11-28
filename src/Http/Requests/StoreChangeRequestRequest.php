@@ -56,7 +56,7 @@ class StoreChangeRequestRequest extends FormRequest
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
             if (app(OrganizationDirectoryInterface::class)->find((string) $value) === null) {
-                $fail('validation.exists')->translate();
+                $fail(__('change-requests::messages.organizationUnknown'));
             }
         };
     }

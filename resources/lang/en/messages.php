@@ -6,4 +6,5 @@ return [
     'noTransitionsAvailable' => 'none (terminal status)',
     'unknownStatus' => 'an unknown status',
     'organizationRequired' => 'This ticket needs an organization.',
+    'organizationUnknown' => 'The selected organization does not exist.',
 ];

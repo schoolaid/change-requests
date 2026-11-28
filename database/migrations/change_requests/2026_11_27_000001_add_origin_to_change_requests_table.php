@@ -41,32 +41,11 @@ return new class extends Migration
     }
 
     /**
-     * Quita solo lo que esta migración agregó, y solo si existe.
+     * No-op a propósito: la tabla es compartida por varias apps y un rollback en una
+     * borraría el origen de los tickets de todas.
      */
     public function down(): void
     {
-        $schema = Schema::connection($this->getConnection());
-
-        if (! $schema->hasTable('change_requests')) {
-            return;
-        }
-
-        if ($this->hasOriginIndex()) {
-            $schema->table('change_requests', function (Blueprint $table) {
-                $table->dropIndex(self::INDEX);
-            });
-        }
-
-        $present = array_values(array_filter(
-            ['origin_type', 'origin_id'],
-            fn (string $column) => $schema->hasColumn('change_requests', $column),
-        ));
-
-        if ($present !== []) {
-            $schema->table('change_requests', function (Blueprint $table) use ($present) {
-                $table->dropColumn($present);
-            });
-        }
     }
 
     private function hasOriginIndex(): bool

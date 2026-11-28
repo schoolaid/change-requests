@@ -72,7 +72,7 @@ it('las migraciones aditivas son idempotentes', function () {
         ))->toBeTrue();
 });
 
-it('re-ejecutar las migraciones directamente no falla ni duplica el índice', function () {
+it('re-ejecutar las migraciones directamente no falla, no duplica el índice y down() no destruye nada', function () {
     $connection = config('change-requests.connection');
 
     foreach (['add_images_to_change_requests_table', 'add_origin_to_change_requests_table'] as $name) {
@@ -90,6 +90,10 @@ it('re-ejecutar las migraciones directamente no falla ni duplica el índice', fu
     $migration->down();
     $migration->down();
 
-    expect(Schema::connection($connection)->hasColumn('change_requests', 'origin_type'))->toBeFalse()
-        ->and(Schema::connection($connection)->hasColumn('change_requests', 'images'))->toBeTrue();
+    $schema = Schema::connection($connection);
+
+    expect($schema->hasColumns('change_requests', ['images', 'origin_type', 'origin_id']))->toBeTrue()
+        ->and(collect($schema->getIndexes('change_requests'))->filter(
+            fn (array $index) => $index['columns'] === ['origin_type', 'origin_id']
+        ))->toHaveCount(1);
 });

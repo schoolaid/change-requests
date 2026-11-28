@@ -42,7 +42,10 @@ bindee su propio authorizer** que lo abra.
   `canManageAllOrganizations`. Aquí `organizationId` (resuelto contra el directorio; sin él, ticket
   global) sirve para crear y para filtrar. Solo en este modo existe `PATCH {uuid}`
   (`change-requests.said.update`), que cambia únicamente `category` y `priority` sin tocar el hilo,
-  el estado ni el turno (`canUpdate`).
+  el estado ni el turno (`canUpdate`). Una organización que el directorio no conoce responde 422
+  con `organizationUnknown` («La organización elegida no existe.») en `message` y en
+  `errors.organizationId`. El catálogo SAID lista como máximo 200 organizaciones
+  (`search(null, 200)`).
 
 ## Configuración
 
@@ -91,6 +94,10 @@ imágenes y origen), y se corren a mano después del deploy, sobre la conexión 
 ```bash
 php artisan migrate --database=change_requests --path=vendor/schoolaid/change-requests/database/migrations/change_requests
 ```
+
+Antes de correrlas: revisa cuántas filas tiene `change_requests` y que no haya transacciones largas
+abiertas sobre ella, y fija `SET SESSION lock_wait_timeout = 5` en la sesión, porque la migración del
+origen agrega un índice. Los `down()` son no-op a propósito (la tabla es compartida).
 
 ## Tests
 
