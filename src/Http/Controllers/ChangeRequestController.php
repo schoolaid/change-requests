@@ -11,6 +11,7 @@ use Said\ChangeRequests\Contracts\ChangeRequestServiceInterface;
 use Said\ChangeRequests\Http\Controllers\Concerns\FindsChangeRequestByUuid;
 use Said\ChangeRequests\Http\Requests\IndexChangeRequestRequest;
 use Said\ChangeRequests\Http\Requests\StoreChangeRequestRequest;
+use Said\ChangeRequests\Http\Requests\UpdateChangeRequestRequest;
 use Said\ChangeRequests\Http\Resources\ChangeRequestListResource;
 use Said\ChangeRequests\Http\Resources\ChangeRequestResource;
 use Said\ChangeRequests\Repositories\ChangeRequestRepositoryInterface;
@@ -52,5 +53,20 @@ class ChangeRequestController extends Controller
         abort_unless($this->authorizer->canView($request->user(), $model), 403);
 
         return new ChangeRequestResource($model);
+    }
+
+    /**
+     * Solo existe en el modo SAID: el cliente no reclasifica sus propios tickets.
+     */
+    public function update(UpdateChangeRequestRequest $request, string $uuid): ChangeRequestResource
+    {
+        $mode = AccessMode::fromRequest($request);
+        $model = $this->findChangeRequestOrFail($uuid, $mode);
+
+        abort_unless($this->authorizer->canUpdate($request->user(), $model), 403);
+
+        return new ChangeRequestResource(
+            $this->service->updateClassification($uuid, $request->category(), $request->priority(), $mode),
+        );
     }
 }

@@ -41,5 +41,12 @@ Route::prefix(config('change-requests.route.prefix'))
 if (config('change-requests.said_route.enabled')) {
     Route::prefix(config('change-requests.said_route.prefix'))
         ->middleware([...(array) config('change-requests.said_route.middleware'), EnsureSaidMode::class])
-        ->group(fn () => $register('change-requests.said.'));
+        ->group(function () use ($register): void {
+            $register('change-requests.said.');
+
+            // Solo en SAID: reclasificar es cosa de quien gestiona todas las organizaciones.
+            Route::patch('{uuid}', [ChangeRequestController::class, 'update'])
+                ->where('uuid', '[0-9a-fA-F-]{36}')
+                ->name('change-requests.said.update');
+        });
 }

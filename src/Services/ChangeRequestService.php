@@ -10,6 +10,7 @@ use Said\ChangeRequests\Contracts\ContextResolverInterface;
 use Said\ChangeRequests\Contracts\OrganizationDirectoryInterface;
 use Said\ChangeRequests\DataTransferObjects\ChangeRequestContext;
 use Said\ChangeRequests\DataTransferObjects\Message;
+use Said\ChangeRequests\Enums\ChangeRequestCategory;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
 use Said\ChangeRequests\Enums\ChangeRequestStatus;
 use Said\ChangeRequests\Enums\MessageRole;
@@ -118,6 +119,29 @@ class ChangeRequestService implements ChangeRequestServiceInterface
                 ], 'es'),
                 $context->actorName,
             ));
+
+            $model->save();
+
+            return $model;
+        });
+    }
+
+    public function updateClassification(
+        string $uuid,
+        ?ChangeRequestCategory $category,
+        ?ChangeRequestPriority $priority,
+        AccessMode $mode,
+    ): ChangeRequest {
+        return $this->transaction(function () use ($uuid, $category, $priority, $mode): ChangeRequest {
+            $model = $this->lockOrFail($uuid, $mode);
+
+            if ($category !== null) {
+                $model->category = $category->value;
+            }
+
+            if ($priority !== null) {
+                $model->priority = $priority;
+            }
 
             $model->save();
 

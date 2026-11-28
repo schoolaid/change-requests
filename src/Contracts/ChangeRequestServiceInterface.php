@@ -2,6 +2,8 @@
 
 namespace Said\ChangeRequests\Contracts;
 
+use Said\ChangeRequests\Enums\ChangeRequestCategory;
+use Said\ChangeRequests\Enums\ChangeRequestPriority;
 use Said\ChangeRequests\Enums\ChangeRequestStatus;
 use Said\ChangeRequests\Enums\MessageType;
 use Said\ChangeRequests\Models\ChangeRequest;
@@ -20,4 +22,14 @@ interface ChangeRequestServiceInterface
     public function reply(string $uuid, string $body, MessageType $type, AccessMode $mode = AccessMode::Own): ChangeRequest;
 
     public function changeStatus(string $uuid, ChangeRequestStatus $target, AccessMode $mode = AccessMode::Own): ChangeRequest;
+
+    /**
+     * Reclasifica sin tocar el hilo, el estado ni el turno: solo asigna los valores no nulos.
+     */
+    public function updateClassification(
+        string $uuid,
+        ?ChangeRequestCategory $category,
+        ?ChangeRequestPriority $priority,
+        AccessMode $mode,
+    ): ChangeRequest;
 }
