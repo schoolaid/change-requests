@@ -4,8 +4,8 @@ use Said\ChangeRequests\DataTransferObjects\Message;
 use Said\ChangeRequests\Enums\MessageRole;
 use Said\ChangeRequests\Enums\MessageType;
 
-it('serializa con keys camelCase y fecha Y-m-d H:i:s', function () {
-    $this->travelTo('2026-07-27 14:30:00');
+it('serializa con keys camelCase y fecha Y-m-d H:i:s en la zona canónica', function () {
+    $this->travelTo('2026-07-27 14:30:00 UTC');
 
     $message = Message::make(MessageRole::Admin, MessageType::Answer, "línea 1\nlínea 2", 'Edwin');
 
@@ -14,8 +14,17 @@ it('serializa con keys camelCase y fecha Y-m-d H:i:s', function () {
         'type' => 'answer',
         'body' => "línea 1\nlínea 2",
         'authorName' => 'Edwin',
-        'at' => '2026-07-27 14:30:00',
+        'at' => '2026-07-27 08:30:00',
     ]);
+});
+
+it('fecha el mensaje en la zona configurada en change-requests.timezone', function () {
+    config(['change-requests.timezone' => 'UTC']);
+    $this->travelTo('2026-07-27 14:30:00 UTC');
+
+    $message = Message::make(MessageRole::Admin, MessageType::Answer, 'x', 'Edwin');
+
+    expect($message->at)->toBe('2026-07-27 14:30:00');
 });
 
 it('reconstruye desde un array del hilo', function () {

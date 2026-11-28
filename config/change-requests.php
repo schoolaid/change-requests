@@ -54,6 +54,12 @@ return [
         'url_minutes' => 30,
     ],
 
+    /**
+     * Zona horaria canónica de la tabla compartida: created_at, updated_at, closed_at y
+     * messages[].at se escriben y se leen en esta zona, sea cual sea el `app.timezone` de la app.
+     */
+    'timezone' => env('CR_TIMEZONE', 'America/Guatemala'),
+
     'per_page' => 25,
 
     /**

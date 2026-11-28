@@ -4,6 +4,7 @@ namespace Said\ChangeRequests\DataTransferObjects;
 
 use Said\ChangeRequests\Enums\MessageRole;
 use Said\ChangeRequests\Enums\MessageType;
+use Said\ChangeRequests\Models\ChangeRequest;
 
 final class Message
 {
@@ -16,13 +17,22 @@ final class Message
     ) {
     }
 
+    /**
+     * `at` va en la zona canónica (`change-requests.timezone`), igual que lo escribe la app-agente.
+     */
     public static function make(
         MessageRole $role,
         MessageType $type,
         string $body,
         string $authorName,
     ): self {
-        return new self($role, $type, $body, $authorName, now()->toDateTimeString());
+        return new self(
+            $role,
+            $type,
+            $body,
+            $authorName,
+            now(ChangeRequest::canonicalTimezone())->toDateTimeString(),
+        );
     }
 
     /**

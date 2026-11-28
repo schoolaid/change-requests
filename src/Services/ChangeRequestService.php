@@ -141,7 +141,7 @@ class ChangeRequestService implements ChangeRequestServiceInterface
             $model->status = $target;
 
             if ($target->isTerminal()) {
-                $model->closed_at = now();
+                $model->closed_at = now(ChangeRequest::canonicalTimezone());
             }
 
             $this->appendMessage($model, Message::make(

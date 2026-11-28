@@ -2,9 +2,12 @@
 
 namespace Said\ChangeRequests\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Said\ChangeRequests\Casts\SafeEnum;
 use Said\ChangeRequests\Enums\ChangeRequestOrigin;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
@@ -85,6 +88,61 @@ class ChangeRequest extends Model
             'origin_type' => SafeEnum::class . ':' . ChangeRequestOrigin::class,
             'closed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * La tabla es compartida entre apps con distinto `app.timezone`: todas escriben y leen
+     * sus fechas en esta zona.
+     */
+    public static function canonicalTimezone(): string
+    {
+        return (string) config('change-requests.timezone', 'America/Guatemala');
+    }
+
+    public function freshTimestamp(): CarbonInterface
+    {
+        return Date::now(static::canonicalTimezone());
+    }
+
+    /**
+     * Guarda la hora de pared de la zona canónica: un Carbon en otra zona se convierte al
+     * mismo instante antes de formatearse.
+     */
+    public function fromDateTime($value): mixed
+    {
+        if (empty($value)) {
+            return $value;
+        }
+
+        return $this->asDateTime($value)
+            ->copy()
+            ->setTimezone(static::canonicalTimezone())
+            ->format($this->getDateFormat());
+    }
+
+    /**
+     * Solo un string crudo (el de la BD) se interpreta en la zona canónica; un Carbon o
+     * DateTime ya trae su zona y un timestamp numérico es un instante, así que van al padre.
+     */
+    protected function asDateTime($value): CarbonInterface
+    {
+        if (! is_string($value) || is_numeric($value)) {
+            return parent::asDateTime($value);
+        }
+
+        $timezone = static::canonicalTimezone();
+
+        if ($this->isStandardDateFormat($value)) {
+            return Date::createFromFormat('Y-m-d', $value, $timezone)->startOfDay();
+        }
+
+        try {
+            $date = Date::createFromFormat($this->getDateFormat(), $value, $timezone);
+        } catch (InvalidArgumentException) {
+            $date = false;
+        }
+
+        return $date ?: Date::parse($value, $timezone);
     }
 
     protected static function booted(): void
