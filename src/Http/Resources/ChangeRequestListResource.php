@@ -22,6 +22,8 @@ class ChangeRequestListResource extends JsonResource
             'priority' => $this->priority?->value ?? $this->getAttributes()['priority'],
             'status' => $this->status?->value ?? $this->getAttributes()['status'],
             'lastActor' => $this->last_actor?->value ?? $this->getAttributes()['last_actor'],
+            'originType' => $this->origin_type?->value ?? ($this->getAttributes()['origin_type'] ?? null),
+            'originId' => $this->origin_id,
             'messageCount' => count($this->messages ?? []),
             'organizationId' => $this->school_id,
             'organizationName' => $this->school_name,

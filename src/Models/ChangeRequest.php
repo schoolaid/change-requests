@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Said\ChangeRequests\Casts\SafeEnum;
+use Said\ChangeRequests\Enums\ChangeRequestOrigin;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
 use Said\ChangeRequests\Enums\ChangeRequestStatus;
 use Said\ChangeRequests\Enums\MessageRole;
@@ -28,6 +29,8 @@ use Said\ChangeRequests\Enums\MessageRole;
  * @property array<int, array<string, string>> $messages
  * @property array<string, string>|null $metadata
  * @property array<int, string>|null $images
+ * @property ChangeRequestOrigin|null $origin_type Null si la columna no existe aún o trae un valor fuera del enum
+ * @property string|null $origin_id
  * @property \Illuminate\Support\Carbon|null $closed_at
  */
 class ChangeRequest extends Model
@@ -53,6 +56,8 @@ class ChangeRequest extends Model
         'messages',
         'metadata',
         'images',
+        'origin_type',
+        'origin_id',
         'closed_at',
     ];
 
@@ -77,6 +82,7 @@ class ChangeRequest extends Model
             'messages' => 'array',
             'metadata' => 'array',
             'images' => 'array',
+            'origin_type' => SafeEnum::class . ':' . ChangeRequestOrigin::class,
             'closed_at' => 'datetime',
         ];
     }

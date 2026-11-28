@@ -4,6 +4,7 @@ namespace Said\ChangeRequests\Services;
 
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Said\ChangeRequests\Contracts\ChangeRequestServiceInterface;
 use Said\ChangeRequests\Contracts\ContextResolverInterface;
@@ -11,6 +12,7 @@ use Said\ChangeRequests\Contracts\OrganizationDirectoryInterface;
 use Said\ChangeRequests\DataTransferObjects\ChangeRequestContext;
 use Said\ChangeRequests\DataTransferObjects\Message;
 use Said\ChangeRequests\Enums\ChangeRequestCategory;
+use Said\ChangeRequests\Enums\ChangeRequestOrigin;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
 use Said\ChangeRequests\Enums\ChangeRequestStatus;
 use Said\ChangeRequests\Enums\MessageRole;
@@ -54,7 +56,7 @@ class ChangeRequestService implements ChangeRequestServiceInterface
 
         [$organizationId, $organizationName] = $this->resolveOrganization($context, $data, $mode);
 
-        return $this->repository->create([
+        return $this->repository->create($this->originAttributes($data) + [
             'title' => $data['title'],
             'description' => $data['description'],
             'priority' => $data['priority'] ?? ChangeRequestPriority::Medium->value,
@@ -71,6 +73,29 @@ class ChangeRequestService implements ChangeRequestServiceInterface
             'last_actor' => MessageRole::Admin->value,
             'messages' => [],
         ]);
+    }
+
+    /**
+     * El origen se escribe solo si la columna existe: las migraciones se corren
+     * a mano después del deploy y el código nuevo sirve antes sobre el esquema viejo.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function originAttributes(array $data): array
+    {
+        $schema = Schema::connection(config('change-requests.connection'));
+
+        if (! $schema->hasColumn('change_requests', 'origin_type')) {
+            return [];
+        }
+
+        $type = $data['originType'] ?? ChangeRequestOrigin::Manual;
+
+        return [
+            'origin_type' => $type instanceof ChangeRequestOrigin ? $type->value : (string) $type,
+            'origin_id' => isset($data['originId']) ? (string) $data['originId'] : null,
+        ];
     }
 
     public function reply(string $uuid, string $body, MessageType $type, AccessMode $mode = AccessMode::Own): ChangeRequest

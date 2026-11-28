@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
 use Said\ChangeRequests\Enums\ChangeRequestStatus;
@@ -49,4 +50,46 @@ it('respeta un uuid provisto', function () {
     ]);
 
     expect($model->uuid)->toBe('11111111-2222-3333-4444-555555555555');
+});
+
+it('las migraciones aditivas son idempotentes', function () {
+    $connection = config('change-requests.connection');
+
+    foreach ([1, 2] as $_) {
+        Artisan::call('migrate', [
+            '--database' => $connection,
+            '--path' => realpath(__DIR__ . '/../../database/migrations/change_requests'),
+            '--realpath' => true,
+            '--force' => true,
+        ]);
+    }
+
+    $schema = Schema::connection($connection);
+
+    expect($schema->hasColumns('change_requests', ['images', 'origin_type', 'origin_id']))->toBeTrue()
+        ->and(collect($schema->getIndexes('change_requests'))->contains(
+            fn (array $index) => $index['columns'] === ['origin_type', 'origin_id']
+        ))->toBeTrue();
+});
+
+it('re-ejecutar las migraciones directamente no falla ni duplica el índice', function () {
+    $connection = config('change-requests.connection');
+
+    foreach (['add_images_to_change_requests_table', 'add_origin_to_change_requests_table'] as $name) {
+        $file = glob(__DIR__ . "/../../database/migrations/change_requests/*_{$name}.php")[0];
+        $migration = require $file;
+        $migration->up();
+        $migration->up();
+    }
+
+    $indexes = collect(Schema::connection($connection)->getIndexes('change_requests'))
+        ->filter(fn (array $index) => $index['columns'] === ['origin_type', 'origin_id']);
+
+    expect($indexes)->toHaveCount(1);
+
+    $migration->down();
+    $migration->down();
+
+    expect(Schema::connection($connection)->hasColumn('change_requests', 'origin_type'))->toBeFalse()
+        ->and(Schema::connection($connection)->hasColumn('change_requests', 'images'))->toBeTrue();
 });

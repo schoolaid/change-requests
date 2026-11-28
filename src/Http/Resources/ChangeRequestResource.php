@@ -34,6 +34,8 @@ class ChangeRequestResource extends JsonResource
             'messages' => $this->messages ?? [],
             'metadata' => $this->metadata,
             'images' => $this->images,
+            'originType' => $this->origin_type?->value ?? ($this->getAttributes()['origin_type'] ?? null),
+            'originId' => $this->origin_id,
             'organizationId' => $this->school_id,
             'organizationName' => $this->school_name,
             'createdById' => $this->created_by_id,
