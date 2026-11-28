@@ -4,6 +4,7 @@ namespace Said\ChangeRequests\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Said\ChangeRequests\Support\ImageStorage;
 
 class ChangeRequestResource extends JsonResource
 {
@@ -33,7 +34,7 @@ class ChangeRequestResource extends JsonResource
             'lastActor' => $this->last_actor?->value ?? $this->getAttributes()['last_actor'],
             'messages' => $this->messages ?? [],
             'metadata' => $this->metadata,
-            'images' => $this->images,
+            'images' => ImageStorage::temporaryUrls($this->images),
             'originType' => $this->origin_type?->value ?? ($this->getAttributes()['origin_type'] ?? null),
             'originId' => $this->origin_id,
             'organizationId' => $this->school_id,

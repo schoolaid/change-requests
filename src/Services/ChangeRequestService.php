@@ -22,6 +22,8 @@ use Said\ChangeRequests\Exceptions\MissingOrganizationException;
 use Said\ChangeRequests\Models\ChangeRequest;
 use Said\ChangeRequests\Repositories\ChangeRequestRepositoryInterface;
 use Said\ChangeRequests\Support\AccessMode;
+use Said\ChangeRequests\Support\ImageStorage;
+use Throwable;
 
 class ChangeRequestService implements ChangeRequestServiceInterface
 {
@@ -56,23 +58,31 @@ class ChangeRequestService implements ChangeRequestServiceInterface
 
         [$organizationId, $organizationName] = $this->resolveOrganization($context, $data, $mode);
 
-        return $this->repository->create($this->originAttributes($data) + [
-            'title' => $data['title'],
-            'description' => $data['description'],
-            'priority' => $data['priority'] ?? ChangeRequestPriority::Medium->value,
-            'category' => $data['category'] ?? null,
-            'status' => ChangeRequestStatus::Open->value,
-            'metadata' => $this->buildMetadata($data),
-            'images' => null,
-            'source_app' => $context->sourceApp,
-            'created_by_id' => $context->actorId,
-            'created_by_name' => $context->actorName,
-            'created_by_email' => $context->actorEmail,
-            'school_id' => $organizationId,
-            'school_name' => $organizationName,
-            'last_actor' => MessageRole::Admin->value,
-            'messages' => [],
-        ]);
+        $paths = ImageStorage::store($data['images'] ?? []);
+
+        try {
+            return $this->repository->create($this->originAttributes($data) + [
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'priority' => $data['priority'] ?? ChangeRequestPriority::Medium->value,
+                'category' => $data['category'] ?? null,
+                'status' => ChangeRequestStatus::Open->value,
+                'metadata' => $this->buildMetadata($data),
+                'images' => $paths === [] ? null : $paths,
+                'source_app' => $context->sourceApp,
+                'created_by_id' => $context->actorId,
+                'created_by_name' => $context->actorName,
+                'created_by_email' => $context->actorEmail,
+                'school_id' => $organizationId,
+                'school_name' => $organizationName,
+                'last_actor' => MessageRole::Admin->value,
+                'messages' => [],
+            ]);
+        } catch (Throwable $e) {
+            ImageStorage::delete($paths);
+
+            throw $e;
+        }
     }
 
     /**

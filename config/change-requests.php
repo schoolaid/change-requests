@@ -43,6 +43,17 @@ return [
         'middleware' => ['web', 'auth'],
     ],
 
+    /**
+     * Imágenes adjuntas al crear. En la BD se guardan los paths bajo `path` del disco; la API
+     * devuelve URLs temporales. Con `disk` vacío no se aceptan imágenes nuevas.
+     */
+    'images' => [
+        'disk' => env('CR_IMAGES_DISK', 's3'),
+        'path' => env('CR_IMAGES_PATH', 'uploads/change-requests'),
+        'max' => 5,
+        'url_minutes' => 30,
+    ],
+
     'per_page' => 25,
 
     /**

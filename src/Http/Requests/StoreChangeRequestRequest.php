@@ -10,6 +10,7 @@ use Said\ChangeRequests\Contracts\OrganizationDirectoryInterface;
 use Said\ChangeRequests\Enums\ChangeRequestCategory;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
 use Said\ChangeRequests\Support\AccessMode;
+use Said\ChangeRequests\Support\ImageStorage;
 
 class StoreChangeRequestRequest extends FormRequest
 {
@@ -41,6 +42,10 @@ class StoreChangeRequestRequest extends FormRequest
                 ? ['nullable', 'string', 'max:100']
                 : ['nullable', Rule::in($modules)],
             'constraints' => ['nullable', 'string'],
+            'images' => ImageStorage::enabled()
+                ? ['nullable', 'array', 'max:' . ImageStorage::maxFiles()]
+                : ['prohibited'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'organizationId' => AccessMode::fromRequest($this) === AccessMode::Said
                 ? ['nullable', 'string', 'max:64', $this->knownOrganization()]
                 : ['prohibited'],
