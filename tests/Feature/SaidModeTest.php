@@ -97,3 +97,21 @@ it('la ruta propia sigue en modo propio con las rutas SAID encendidas', function
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.organizationId', 'org-1');
 });
+
+it('filters by originType and updatedSince', function () {
+    $recent = seedTicket(['origin_type' => 'said', 'title' => 'said reciente']);
+    seedTicket(['origin_type' => 'manual', 'title' => 'manual reciente']);
+    $old = seedTicket(['origin_type' => 'said', 'title' => 'said viejo']);
+    $old->timestamps = false;
+    $old->forceFill(['updated_at' => '2026-01-01 08:00:00'])->save();
+
+    getJson(route('change-requests.said.index', ['originType' => 'said', 'updatedSince' => '2026-06-01 00:00:00']))
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.uuid', $recent->uuid);
+});
+
+it('rejects an unknown originType with 422', function () {
+    getJson(route('change-requests.said.index', ['originType' => 'nope']))
+        ->assertStatus(422)->assertJsonValidationErrors('originType');
+});

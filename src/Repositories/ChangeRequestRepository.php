@@ -4,6 +4,7 @@ namespace Said\ChangeRequests\Repositories;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Schema;
 use Said\ChangeRequests\Contracts\ContextResolverInterface;
 use Said\ChangeRequests\Models\ChangeRequest;
 use Said\ChangeRequests\Support\AccessMode;
@@ -32,6 +33,20 @@ class ChangeRequestRepository implements ChangeRequestRepositoryInterface
 
         if (! empty($filters['lastActor'])) {
             $query->where('last_actor', $filters['lastActor']);
+        }
+
+        if (! empty($filters['originType'])) {
+            // Falla cerrado: sin la columna (migración pendiente) no hay coincidencias.
+            if (Schema::connection(config('change-requests.connection'))->hasColumn('change_requests', 'origin_type')) {
+                $query->where('origin_type', $filters['originType']);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
+        if (! empty($filters['updatedSince'])) {
+            // `updated_at` se guarda en la zona canónica y el corte llega ya en esa zona.
+            $query->where('updated_at', '>=', $filters['updatedSince']);
         }
 
         if (! empty($filters['search'])) {

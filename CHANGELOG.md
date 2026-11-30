@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 - 2026-11-29
+
+### Añadido
+
+- `ChangeRequestServiceInterface::withRole(MessageRole $role): static`: copia del servicio que
+  escribe con ese rol. Quien implemente la interfaz debe añadirlo.
+- `ChangeRequestOrigin::Said` (`said`) y `ChangeRequestOrigin::values()`. Un ticket creado en modo
+  SAID sin `originType` explícito queda con origen `said`; en modo propio sigue `manual`.
+- Filtros del listado `originType` (valor de `ChangeRequestOrigin`; 422 si es desconocido) y
+  `updatedSince` (`Y-m-d H:i:s` en la zona canónica, `updated_at >=`), para quien recoge tickets.
+
+### Cambios
+
+- Los mensajes `status_change` llevan el rol de quien cambió el estado (antes siempre `admin`).
+
 ## 0.2.0 - 2026-11-28
 
 ### Cambios que rompen

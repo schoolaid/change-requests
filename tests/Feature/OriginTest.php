@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Schema;
 use Said\ChangeRequests\Contracts\ChangeRequestServiceInterface;
 use Said\ChangeRequests\Enums\ChangeRequestOrigin;
 use Said\ChangeRequests\Models\ChangeRequest;
+use Said\ChangeRequests\Support\AccessMode;
 
 use function Pest\Laravel\postJson;
 
@@ -51,4 +52,25 @@ it('crea sin las columnas de origen', function () {
 
     postJson(route('change-requests.store'), validTicketPayload())->assertCreated()
         ->assertJsonPath('data.originType', null);
+});
+
+it('marks tickets created in SAID mode as said', function () {
+    app(ChangeRequestServiceInterface::class)->create(validTicketPayload(), AccessMode::Said);
+
+    expect(ChangeRequest::query()->first()->origin_type)->toBe(ChangeRequestOrigin::Said);
+});
+
+it('keeps manual in own mode', function () {
+    app(ChangeRequestServiceInterface::class)->create(validTicketPayload(), AccessMode::Own);
+
+    expect(ChangeRequest::query()->first()->origin_type)->toBe(ChangeRequestOrigin::Manual);
+});
+
+it('lets an explicit originType win in SAID mode', function () {
+    app(ChangeRequestServiceInterface::class)->create(
+        validTicketPayload() + ['originType' => ChangeRequestOrigin::Feedback],
+        AccessMode::Said,
+    );
+
+    expect(ChangeRequest::query()->first()->origin_type)->toBe(ChangeRequestOrigin::Feedback);
 });

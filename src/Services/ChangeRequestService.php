@@ -76,7 +76,7 @@ class ChangeRequestService implements ChangeRequestServiceInterface
         $paths = ImageStorage::store($data['images'] ?? []);
 
         try {
-            return $this->repository->create($this->originAttributes($data) + [
+            return $this->repository->create($this->originAttributes($data, $mode) + [
                 'title' => $data['title'],
                 'description' => $data['description'],
                 'priority' => $data['priority'] ?? ChangeRequestPriority::Medium->value,
@@ -107,7 +107,7 @@ class ChangeRequestService implements ChangeRequestServiceInterface
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    private function originAttributes(array $data): array
+    private function originAttributes(array $data, AccessMode $mode): array
     {
         $schema = Schema::connection(config('change-requests.connection'));
 
@@ -115,7 +115,9 @@ class ChangeRequestService implements ChangeRequestServiceInterface
             return [];
         }
 
-        $type = $data['originType'] ?? ChangeRequestOrigin::Manual;
+        // Un originType explícito siempre gana; si no, el modo SAID marca `said`.
+        $type = $data['originType']
+            ?? ($mode === AccessMode::Said ? ChangeRequestOrigin::Said : ChangeRequestOrigin::Manual);
 
         return [
             'origin_type' => $type instanceof ChangeRequestOrigin ? $type->value : (string) $type,

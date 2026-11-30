@@ -4,6 +4,7 @@ namespace Said\ChangeRequests\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Said\ChangeRequests\Enums\ChangeRequestOrigin;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
 use Said\ChangeRequests\Enums\ChangeRequestStatus;
 use Said\ChangeRequests\Enums\MessageRole;
@@ -24,6 +25,8 @@ class IndexChangeRequestRequest extends FormRequest
             'status' => ['nullable', Rule::in(ChangeRequestStatus::values())],
             'priority' => ['nullable', Rule::in(ChangeRequestPriority::values())],
             'lastActor' => ['nullable', Rule::in(MessageRole::values())],
+            'originType' => ['nullable', Rule::in(ChangeRequestOrigin::values())],
+            'updatedSince' => ['nullable', 'date_format:Y-m-d H:i:s'],
             'search' => ['nullable', 'string', 'max:255'],
             'sort' => ['nullable', Rule::in(['created_at', '-created_at', 'updated_at', '-updated_at'])],
             'perPage' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -34,11 +37,11 @@ class IndexChangeRequestRequest extends FormRequest
     /**
      * `organizationId` viaja siempre; el repositorio solo lo aplica en modo SAID.
      *
-     * @return array{status?: string, priority?: string, lastActor?: string, search?: string, sort?: string, organizationId?: string}
+     * @return array{status?: string, priority?: string, lastActor?: string, originType?: string, updatedSince?: string, search?: string, sort?: string, organizationId?: string}
      */
     public function filters(): array
     {
-        return array_filter($this->only(['status', 'priority', 'lastActor', 'search', 'sort', 'organizationId']));
+        return array_filter($this->only(['status', 'priority', 'lastActor', 'originType', 'updatedSince', 'search', 'sort', 'organizationId']));
     }
 
     public function perPage(): int

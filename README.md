@@ -81,6 +81,25 @@ debe convertirlo antes a esa zona.
 código que llama al servicio; nunca por HTTP. Se escriben una vez corrida la migración del origen
 (el código tolera que la columna aún no exista).
 
+Un ticket creado en modo SAID (`AccessMode::Said`) sin `originType` explícito queda con origen
+`said`; en modo propio sigue `manual`. Un `originType` explícito siempre gana.
+
+### Filtros del listado
+
+Además de `status`, `priority`, `lastActor`, `search`, `sort` y `organizationId` (solo SAID), el
+índice acepta:
+
+- `originType`: uno de los valores de `ChangeRequestOrigin` (`manual`, `assistant`, `feedback`,
+  `said`). Sin la columna `origin_type` (migración pendiente) no devuelve nada.
+- `updatedSince`: `Y-m-d H:i:s` en la zona canónica (`timezone`); devuelve los tickets con
+  `updated_at >=` ese corte, sin convertir de la zona de la app. Sirve para sondear lo reciente.
+
+### Rol de quien escribe
+
+`ChangeRequestServiceInterface::withRole(MessageRole $role)` devuelve una copia del servicio que
+escribe sus mensajes con ese rol (por ejemplo `MessageRole::Agent` para la app-agente). Los
+mensajes `status_change` llevan el rol de quien cambió el estado.
+
 Conexión: el paquete declara la conexión `CR_CONNECTION` (default `change_requests`) desde
 `CR_DB_DRIVER`, `CR_DB_HOST`, `CR_DB_PORT`, `CR_DB_DATABASE`, `CR_DB_USERNAME` y
 `CR_DB_PASSWORD`, salvo que la app ya declare una conexión con ese nombre en
