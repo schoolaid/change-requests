@@ -40,11 +40,25 @@ class ChangeRequestService implements ChangeRequestServiceInterface
         'constraints',
     ];
 
+    /**
+     * Rol con el que se escriben los mensajes de `reply()` y `changeStatus()`. Cambia solo
+     * en la copia que devuelve `withRole()`.
+     */
+    private MessageRole $role = MessageRole::Admin;
+
     public function __construct(
         private readonly ChangeRequestRepositoryInterface $repository,
         private readonly ContextResolverInterface $context,
         private readonly OrganizationDirectoryInterface $organizations,
     ) {
+    }
+
+    public function withRole(MessageRole $role): static
+    {
+        $copy = clone $this;
+        $copy->role = $role;
+
+        return $copy;
     }
 
     public function create(array $data, AccessMode $mode = AccessMode::Own): ChangeRequest
@@ -118,7 +132,7 @@ class ChangeRequestService implements ChangeRequestServiceInterface
 
             $this->appendMessage(
                 $model,
-                Message::make(MessageRole::Admin, $type, $body, $context->actorName),
+                Message::make($this->role, $type, $body, $context->actorName),
             );
 
             $model->save();
@@ -146,7 +160,7 @@ class ChangeRequestService implements ChangeRequestServiceInterface
             }
 
             $this->appendMessage($model, Message::make(
-                MessageRole::Admin,
+                $this->role,
                 MessageType::StatusChange,
                 // Locale fijo 'es': este body se persiste y lo leen otras apps.
                 __('change-requests::messages.statusChanged', [

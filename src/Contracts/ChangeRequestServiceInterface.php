@@ -5,12 +5,19 @@ namespace Said\ChangeRequests\Contracts;
 use Said\ChangeRequests\Enums\ChangeRequestCategory;
 use Said\ChangeRequests\Enums\ChangeRequestPriority;
 use Said\ChangeRequests\Enums\ChangeRequestStatus;
+use Said\ChangeRequests\Enums\MessageRole;
 use Said\ChangeRequests\Enums\MessageType;
 use Said\ChangeRequests\Models\ChangeRequest;
 use Said\ChangeRequests\Support\AccessMode;
 
 interface ChangeRequestServiceInterface
 {
+    /**
+     * Copia inmutable del servicio cuyos `reply()` y `changeStatus()` escriben el mensaje con
+     * ese rol (y dejan `last_actor` en él). Sin `withRole`, el rol es `admin`.
+     */
+    public function withRole(MessageRole $role): static;
+
     /**
      * En `Own` la organización sale del contexto (y sin ella no se crea); en `Said`, de
      * `organizationId` resuelto contra el directorio (sin él, ticket global).
