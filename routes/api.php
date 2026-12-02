@@ -34,9 +34,11 @@ $register = function (string $namePrefix): void {
     });
 };
 
-Route::prefix(config('change-requests.route.prefix'))
-    ->middleware(config('change-requests.route.middleware'))
-    ->group(fn () => $register('change-requests.'));
+if (config('change-requests.route.enabled', true)) {
+    Route::prefix(config('change-requests.route.prefix'))
+        ->middleware(config('change-requests.route.middleware'))
+        ->group(fn () => $register('change-requests.'));
+}
 
 if (config('change-requests.said_route.enabled')) {
     Route::prefix(config('change-requests.said_route.prefix'))

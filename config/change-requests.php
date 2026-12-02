@@ -28,7 +28,12 @@ return [
      */
     'source_app' => env('CR_SOURCE_APP', 'marketaid'),
 
+    /**
+     * Rutas del modo propio. `enabled` en false las apaga (apps que solo usan el modo SAID);
+     * las de `said_route` no dependen de esto.
+     */
     'route' => [
+        'enabled' => env('CR_ROUTES', true),
         'prefix' => env('CR_ROUTE_PREFIX', 'web-api/change-requests'),
         'middleware' => ['web', 'auth'],
     ],

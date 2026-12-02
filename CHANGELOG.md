@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 - 2026-12-02
+
+### Añadido
+
+- Soporte de Laravel 13 (`laravel/framework ^13.0`; dev: Testbench 11, Pest 4).
+- Config `route.enabled` (`CR_ROUTES`, default `true`): en `false` no se registran las rutas del
+  modo propio (`change-requests.*`). Las del modo SAID no cambian.
+
 ## 0.3.0 - 2026-11-29
 
 ### Añadido

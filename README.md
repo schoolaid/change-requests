@@ -56,6 +56,12 @@ bindee su propio authorizer** que lo abra.
 `mergeConfigFrom` mezcla solo el primer nivel: si la app publica o sobrescribe `said_route` o
 `images`, debe poner el arreglo **completo** (todas sus llaves), o pierde los defaults de las demás.
 
+### Rutas del modo propio
+
+`route.enabled` (`CR_ROUTES`, default `true`). En `false` no se registran las rutas
+`change-requests.*` del modo propio (para apps sin modo propio, como SchoolAid); las de
+`said_route` no cambian. Si la app sobrescribe `route`, que ponga el arreglo completo.
+
 ### Rutas SAID
 
 `said_route` (`CR_SAID_ROUTES`, default `false`; `CR_SAID_ROUTE_PREFIX`, default
