@@ -67,12 +67,20 @@ bindee su propio authorizer** que lo abra.
 `said_route` (`CR_SAID_ROUTES`, default `false`; `CR_SAID_ROUTE_PREFIX`, default
 `web-api/said/change-requests`; `middleware`, default `['web', 'auth']`).
 
-### Imágenes
+### Imágenes y PDF
 
 `images`: `disk` (`CR_IMAGES_DISK`, default `s3`), `path` (`CR_IMAGES_PATH`, default
 `uploads/change-requests`), `max` (5) y `url_minutes` (30). Se adjuntan al crear. La BD guarda los
-paths; la API devuelve URLs temporales que duran `url_minutes`. Con `disk = null` las imágenes
-nuevas se prohíben (422) y la API devuelve `images: []`.
+paths; la API devuelve URLs temporales que duran `url_minutes`. Con `disk = null` los adjuntos
+nuevos se prohíben (422) y la API devuelve `images: []`.
+
+Cada archivo de `images[]` puede ser jpg, jpeg, png, webp o pdf (desde 0.5.0), de 5 MB como máximo
+(`ImageStorage::MIMES` y `ImageStorage::MAX_KILOBYTES`, no configurables). El tipo se juzga por el
+contenido, no por el nombre. El campo y la clave del recurso se siguen llamando `images`. El archivo
+se guarda como `<hash>.<extensión>` (la extensión sale del contenido), así que la URL temporal de un
+PDF termina en `.pdf` antes de la query de la firma: quien la muestre puede deducir el tipo de ahí.
+Un tipo no permitido o un archivo de más de 5 MB da 422 en `images.N`; más de `max` archivos, en
+`images`.
 
 ### Zona horaria
 

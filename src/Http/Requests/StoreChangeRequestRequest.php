@@ -45,7 +45,8 @@ class StoreChangeRequestRequest extends FormRequest
             'images' => ImageStorage::enabled()
                 ? ['nullable', 'array', 'max:' . ImageStorage::maxFiles()]
                 : ['prohibited'],
-            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            // Imágenes o PDF: `mimes` mira el contenido, no la extensión del nombre.
+            'images.*' => ['file', 'mimes:' . implode(',', ImageStorage::MIMES), 'max:' . ImageStorage::MAX_KILOBYTES],
             'organizationId' => AccessMode::fromRequest($this) === AccessMode::Said
                 ? ['nullable', 'string', 'max:64', $this->knownOrganization()]
                 : ['prohibited'],

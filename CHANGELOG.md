@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0 - 2026-12-07
+
+### Añadido
+
+- El alta acepta PDF como adjunto: `images.*` admite `pdf` además de jpg, jpeg, png y webp, con los
+  mismos límites (5 archivos, 5 MB cada uno, prohibido sin disco). La regla pasa de
+  `image|mimes:jpg,jpeg,png,webp|max:5120` a `file|mimes:jpg,jpeg,png,webp,pdf|max:5120`; el tipo se
+  sigue juzgando por el contenido. El PDF se guarda como `<hash>.pdf` y su URL temporal conserva la
+  extensión. Los nombres no cambian (`images` en el request y en el recurso).
+
+### Cambios
+
+- El 422 de un archivo de tipo no permitido ahora sale de `mimes` («debe ser un archivo de tipo: jpg,
+  jpeg, png, webp, pdf») en vez de `image` («debe ser una imagen»); la clave sigue siendo `images.N`.
+- Quien muestre `images` debe contar con URLs de PDF, no solo de imágenes. Por eso es versión menor:
+  una app en `^0.4` no lo recibe sin subir la restricción.
+
 ## 0.4.0 - 2026-12-02
 
 ### Añadido

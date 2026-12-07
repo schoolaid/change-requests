@@ -6,11 +6,21 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Imágenes de un ticket. La BD guarda paths bajo `images.path` del disco; la API devuelve URLs
- * temporales. El disco se lee de la config en cada llamada: los hosts corren Octane.
+ * Adjuntos de un ticket (imágenes o PDF; el campo se sigue llamando `images`). La BD guarda paths
+ * bajo `images.path` del disco; la API devuelve URLs temporales. El disco se lee de la config en
+ * cada llamada: los hosts corren Octane.
  */
 class ImageStorage
 {
+    /**
+     * Extensiones aceptadas, según el contenido del archivo (regla `mimes`). El orden sale en el
+     * mensaje de error.
+     */
+    public const MIMES = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+
+    /** Tamaño máximo de cada archivo, en kilobytes. */
+    public const MAX_KILOBYTES = 5120;
+
     public static function enabled(): bool
     {
         return self::diskName() !== '';
@@ -22,6 +32,9 @@ class ImageStorage
     }
 
     /**
+     * `putFile` nombra el archivo con `hashName()`, que toma la extensión del MIME del contenido:
+     * un PDF queda `<hash>.pdf`, y la URL temporal conserva esa extensión.
+     *
      * @param array<int, UploadedFile> $files
      * @return list<string>
      */
