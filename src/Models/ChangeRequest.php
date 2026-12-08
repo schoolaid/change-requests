@@ -29,7 +29,7 @@ use Said\ChangeRequests\Enums\MessageRole;
  * @property string|null $school_name
  * @property string $source_app
  * @property MessageRole|null $last_actor Null si la BD trae un valor fuera del enum (ver SafeEnum)
- * @property array<int, array<string, string>> $messages
+ * @property array<int, array<string, mixed>> $messages Cada mensaje puede traer `attachments` (paths) desde 0.6.0
  * @property array<string, string>|null $metadata
  * @property array<int, string>|null $images
  * @property ChangeRequestOrigin|null $origin_type Null si la columna no existe aún o trae un valor fuera del enum

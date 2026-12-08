@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.0 - 2026-12-08
+
+### Añadido
+
+- Adjuntos en las respuestas del hilo: `POST …/{uuid}/messages` (`ReplyChangeRequestRequest`, modo
+  propio y SAID) acepta `multipart/form-data` con `attachments[]`, con las mismas reglas que
+  `images.*` del alta (jpg, jpeg, png, webp o pdf; 5 MB; hasta `change-requests.images.max`) y el
+  mismo disco, ruta y config (`change-requests.images.*`). Sin disco, `attachments` es 422.
+- Cada mensaje de la columna `messages` puede llevar `attachments` (lista de paths). `ChangeRequestResource`
+  (GET `/{uuid}`, POST `/{uuid}/messages`, PATCH `/{uuid}/status`) los sirve como URLs temporales
+  (30 min) en el orden enviado, conservando la extensión. Sin migración.
+- DTO `Message`: propiedad opcional `attachments`; `fromArray` la lee y `toArray` la emite solo si
+  no está vacía. `Message::make()` acepta los paths como último argumento opcional.
+
+### Cambios
+
+- `body` pasa de `required` a `required_without:attachments`: se puede responder solo con archivos
+  (el mensaje queda con `body: ""`). Sin texto ni archivos sigue siendo 422 en `body`. Responder
+  solo con texto (JSON) no cambia.
+- `ChangeRequestServiceInterface::reply()` gana un parámetro opcional al final,
+  `array $attachments = []`. Quien **implemente** la interfaz (por ejemplo, un doble de pruebas)
+  debe añadirlo; quien solo la llama, no tiene que cambiar nada.
+- Los mensajes sin adjuntos se guardan y se sirven como antes, sin la clave `attachments`: el
+  formato que escribe la app-agente sigue siendo válido.
+
 ## 0.5.0 - 2026-12-07
 
 ### Añadido

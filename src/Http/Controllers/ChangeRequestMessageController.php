@@ -29,7 +29,7 @@ class ChangeRequestMessageController extends Controller
         abort_unless($this->authorizer->canReply($request->user(), $model), 403);
 
         return new ChangeRequestResource(
-            $this->service->reply($uuid, $request->string('body')->toString(), $request->messageType(), $mode),
+            $this->service->reply($uuid, $request->body(), $request->messageType(), $mode, $request->attachments()),
         );
     }
 }

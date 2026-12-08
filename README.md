@@ -82,6 +82,27 @@ PDF termina en `.pdf` antes de la query de la firma: quien la muestre puede dedu
 Un tipo no permitido o un archivo de más de 5 MB da 422 en `images.N`; más de `max` archivos, en
 `images`.
 
+### Adjuntos en las respuestas
+
+Desde 0.6.0, `POST …/{uuid}/messages` (modo propio y SAID) acepta `multipart/form-data` con
+`attachments[]`, además del JSON `{ body, type }` de siempre:
+
+- `attachments`: hasta `images.max` archivos (5), cada uno con las mismas reglas que `images[]` del
+  alta (jpg, jpeg, png, webp o pdf, 5 MB). Sin disco (`disk = null`) es 422 en `attachments`.
+- `body` pasa a obligatorio solo sin archivos (`required_without:attachments`): se puede responder
+  solo con archivos, y el mensaje se guarda con `body: ""`. Sin texto ni archivos, 422 en `body`.
+- Errores: `attachments` (más de `max`, o archivos sin disco), `attachments.N` (tipo o tamaño del
+  archivo N) y `body`.
+
+Se guardan en el mismo disco y ruta que `images` (`change-requests.images.*`), y el mensaje de la
+columna `messages` lleva sus **paths** en `attachments` (en el orden enviado). `ChangeRequestResource`
+los sirve como `messages[].attachments: string[]` de URLs temporales (`url_minutes`), con la
+extensión del archivo antes de la query. Un mensaje sin adjuntos (todos los anteriores a 0.6.0 y los
+que escribe la app-agente) se guarda y se sirve sin la clave; sin disco, la clave tampoco sale.
+
+Desde código: `reply($uuid, $body, $type, $mode, $attachments)`; los archivos se suben antes de la
+transacción y se borran si el append falla, como en `create()`.
+
 ### Zona horaria
 
 `timezone` (`CR_TIMEZONE`, default `America/Guatemala`): `created_at`, `updated_at`, `closed_at` y

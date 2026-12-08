@@ -52,3 +52,51 @@ it('excluye status_change y result de los tipos elegibles al responder', functio
     expect(MessageType::replyableValues())
         ->toBe(['request', 'question', 'answer', 'feedback']);
 });
+
+it('lleva los paths de los adjuntos y los serializa al final', function () {
+    $this->travelTo('2026-12-08 16:12:00 UTC');
+
+    $message = Message::make(MessageRole::Admin, MessageType::Answer, '', 'Ana', [
+        'uploads/change-requests/a.pdf',
+        'uploads/change-requests/b.png',
+    ]);
+
+    expect($message->toArray())->toBe([
+        'role' => 'admin',
+        'type' => 'answer',
+        'body' => '',
+        'authorName' => 'Ana',
+        'at' => '2026-12-08 10:12:00',
+        'attachments' => ['uploads/change-requests/a.pdf', 'uploads/change-requests/b.png'],
+    ]);
+});
+
+it('no emite attachments si no hay adjuntos', function () {
+    expect(Message::make(MessageRole::Admin, MessageType::Answer, 'x', 'Ana')->toArray())
+        ->not->toHaveKey('attachments');
+});
+
+it('lee attachments del hilo y descarta lo que no es un path', function () {
+    $message = Message::fromArray([
+        'role' => 'admin',
+        'type' => 'answer',
+        'body' => 'x',
+        'attachments' => ['uploads/change-requests/a.pdf', 3, null, '', 'uploads/change-requests/b.png'],
+    ]);
+
+    expect($message->attachments)->toBe(['uploads/change-requests/a.pdf', 'uploads/change-requests/b.png'])
+        ->and(Message::fromArray($message->toArray())->attachments)->toBe($message->attachments);
+});
+
+it('un mensaje sin attachments (viejo o de la app-agente) se lee con la lista vacía', function (mixed $attachments) {
+    $data = ['role' => 'agent', 'type' => 'answer', 'body' => 'x', 'authorName' => 'A', 'at' => '2026-12-08 10:00:00'];
+
+    if ($attachments !== 'ausente') {
+        $data['attachments'] = $attachments;
+    }
+
+    $message = Message::fromArray($data);
+
+    expect($message->attachments)->toBe([])
+        ->and($message->toArray())->toBe(['role' => 'agent', 'type' => 'answer', 'body' => 'x', 'authorName' => 'A', 'at' => '2026-12-08 10:00:00']);
+})->with(['ausente' => 'ausente', 'nulo' => null, 'vacío' => [[]], 'no lista' => 'texto']);

@@ -26,7 +26,19 @@ interface ChangeRequestServiceInterface
      */
     public function create(array $data, AccessMode $mode = AccessMode::Own): ChangeRequest;
 
-    public function reply(string $uuid, string $body, MessageType $type, AccessMode $mode = AccessMode::Own): ChangeRequest;
+    /**
+     * `$attachments` (desde 0.6.0) son archivos ya validados: se guardan en el disco de
+     * `change-requests.images` y el mensaje lleva sus paths. Si el append falla, se borran.
+     *
+     * @param array<int, \Illuminate\Http\UploadedFile> $attachments
+     */
+    public function reply(
+        string $uuid,
+        string $body,
+        MessageType $type,
+        AccessMode $mode = AccessMode::Own,
+        array $attachments = [],
+    ): ChangeRequest;
 
     public function changeStatus(string $uuid, ChangeRequestStatus $target, AccessMode $mode = AccessMode::Own): ChangeRequest;
 

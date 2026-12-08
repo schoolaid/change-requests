@@ -125,22 +125,36 @@ class ChangeRequestService implements ChangeRequestServiceInterface
         ];
     }
 
-    public function reply(string $uuid, string $body, MessageType $type, AccessMode $mode = AccessMode::Own): ChangeRequest
-    {
+    public function reply(
+        string $uuid,
+        string $body,
+        MessageType $type,
+        AccessMode $mode = AccessMode::Own,
+        array $attachments = [],
+    ): ChangeRequest {
         $context = $this->context->resolve();
 
-        return $this->transaction(function () use ($uuid, $body, $type, $context, $mode): ChangeRequest {
-            $model = $this->lockOrFail($uuid, $mode);
+        // Fuera de la transacción, como en `create()`: subir archivos no debe alargar el lock.
+        $paths = ImageStorage::store($attachments);
 
-            $this->appendMessage(
-                $model,
-                Message::make($this->role, $type, $body, $context->actorName),
-            );
+        try {
+            return $this->transaction(function () use ($uuid, $body, $type, $context, $mode, $paths): ChangeRequest {
+                $model = $this->lockOrFail($uuid, $mode);
 
-            $model->save();
+                $this->appendMessage(
+                    $model,
+                    Message::make($this->role, $type, $body, $context->actorName, $paths),
+                );
 
-            return $model;
-        });
+                $model->save();
+
+                return $model;
+            });
+        } catch (Throwable $e) {
+            ImageStorage::delete($paths);
+
+            throw $e;
+        }
     }
 
     public function changeStatus(string $uuid, ChangeRequestStatus $target, AccessMode $mode = AccessMode::Own): ChangeRequest
